@@ -1,5 +1,5 @@
 
-
+import string
 
 fileslist=[
     "file1.txt",
@@ -7,35 +7,65 @@ fileslist=[
     "file3.txt"
 ]
 
-def searchword(fcontent,word):
-    if word.lower() in fcontent.lower():
-        return True
+documents={}
+
+
+def load_document():
+
+    for filename in fileslist:
+        try:
+            with open ("files/"+filename,"r") as file:
+                content=file.read()
+                documents[filename]=content
+
+        except FileNotFoundError:
+            print("the file is missing-----")
+        except OSError:
+            print("os error----")  
+
+    return documents     
+
+
+
+
+def process_text(text):
+
+    text=text.strip()
+    text=text.lower()
+
+    for symbol in string.punctuation:
+        text=text.replace(symbol,"")
+
+    return text
+
+
+
+
+
+def search_word(documents,word):
+    results=[]
+    word=process_text(word)
+    for filename,content in documents.items():
+        content=process_text(content)
+        if word.lower() in content:
+           results.append(filename)
+    return results       
+
+def display_results(documents,results):
+    if len(results)==0:
+        print("no matching documents")
     else:
-        return False
+        for filename in results:
+            print("file",filename)
+            print("contents",documents[filename])  
 
+            print("total matches",len(results))  
 
-word=input("enter the text")
-count=0
+documents=load_document()
 
+word=input("enter the word you want to search")
 
+results=search_word(documents,word)
 
+display_results(documents,results)
 
-
-for filename in fileslist:
-    try:
-        with open ("files/"+filename,"r") as file:
-            content=file.read()
-            if searchword(content,word):
-                print("found at",filename)
-                print(content)
-                count=count+1
-
-
-    except FileNotFoundError:
-        print("the file is missing-----")
-    except OSError:
-        print("os error----")    
-
-print("the total matches",count)
-
-            
