@@ -43,29 +43,44 @@ def process_text(text):
 
 
 def search_word(documents,word):
-    results=[]
+    word_count={}
     word=process_text(word)
     for filename,content in documents.items():
         content=process_text(content)
-        if word.lower() in content:
-           results.append(filename)
-    return results       
+        count=content.split().count(word)
 
-def display_results(documents,results):
-    if len(results)==0:
+        if count>0:
+            word_count[filename]=count
+
+    return word_count
+
+def rank_document(word_count):
+    
+    revelance_scores=sorted(word_count.items(),key=lambda item:item[1],reverse=True)
+
+
+
+
+    return revelance_scores
+
+def display_results(documents,revelance_scores):
+    if len(revelance_scores)==0:
         print("no matching documents")
     else:
-        for filename in results:
-            print("file",filename)
-            print("contents",documents[filename])  
+        for filename,score in revelance_scores:
+            print("filename",filename)         
+            print("score",score)
+            print("content",documents[filename])
 
-            print("total matches",len(results))  
 
+#main          
 documents=load_document()
 
 word=input("enter the word you want to search")
 
-results=search_word(documents,word)
+word_counts=search_word(documents,word)
 
-display_results(documents,results)
+revelance_scores= rank_document(word_counts)
 
+
+display_results(documents,revelance_scores)
