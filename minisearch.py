@@ -1,86 +1,152 @@
 
 import string
+import math
 
-fileslist=[
+fileslist = [
     "file1.txt",
     "file2.txt",
     "file3.txt"
 ]
 
-documents={}
+documents = {}
 
 
+# 1. Load documents
 def load_document():
 
     for filename in fileslist:
         try:
-            with open ("files/"+filename,"r") as file:
-                content=file.read()
-                documents[filename]=content
+            with open("files/" + filename, "r") as file:
+                content = file.read()
+                documents[filename] = content
 
         except FileNotFoundError:
-            print("the file is missing-----")
+            print("The file is missing:", filename)
+
         except OSError:
-            print("os error----")  
+            print("OS error:", filename)
 
-    return documents     
-
-
+    return documents
 
 
+# 2. Process text
 def process_text(text):
 
-    text=text.strip()
-    text=text.lower()
+    text = text.strip()
+    text = text.lower()
 
     for symbol in string.punctuation:
-        text=text.replace(symbol,"")
+        text = text.replace(symbol, "")
 
-    return text
+    text = text.split()
+
+    fil_text = []
+
+    stop_words = [
+        "the", "is", "and", "a", "an",
+        "in", "to", "of", "for"
+    ]
+
+    for word in text:
+        if word not in stop_words:
+            fil_text.append(word)
+
+    return fil_text
 
 
+# 3. Search documents and calculate TF
+def search_docs(documents, search_word):
 
+    word_count = {}
 
+    search_word = process_text(search_word)
 
-def search_word(documents,word):
-    word_count={}
-    word=process_text(word)
-    for filename,content in documents.items():
-        content=process_text(content)
-        count=content.split().count(word)
+    if len(search_word) == 0:
+        return word_count
 
-        if count>0:
-            word_count[filename]=count
+    search_word = search_word[0]
+
+    for filename, content in documents.items():
+
+        content = process_text(content)
+
+        count = content.count(search_word)
+
+        if count > 0:
+            tf = count / len(content)
+            word_count[filename] = tf
 
     return word_count
 
-def rank_document(word_count):
-    
-    revelance_scores=sorted(word_count.items(),key=lambda item:item[1],reverse=True)
+
+# 4. Rank documents using TF-IDF
+def rank_document(documents, word_count, search_word):
+
+    search_word = process_text(search_word)
+
+    if len(search_word) == 0:
+        return []
+
+    search_word = search_word[0]
+
+    total_docs = len(documents)
+
+    doc_frequency = 0
+
+    for content in documents.values():
+
+        content = process_text(content)
+
+        if search_word in content:
+            doc_frequency += 1
+
+    if doc_frequency == 0:
+        return []
+
+    idf = math.log(total_docs / doc_frequency)
+
+    ranked_results = []
+
+    for filename, tf in word_count.items():
+
+        tf_idf = tf * idf
+
+        ranked_results.append((filename, tf_idf))
+
+    ranked_results = sorted(
+        ranked_results,
+        key=lambda item: item[1],
+        reverse=True
+    )
+
+    return ranked_results
 
 
+# 5. Display results
+def display_results(documents, ranked_results):
 
+    if len(ranked_results) == 0:
+        print("No matching documents")
 
-    return revelance_scores
-
-def display_results(documents,revelance_scores):
-    if len(revelance_scores)==0:
-        print("no matching documents")
     else:
-        for filename,score in revelance_scores:
-            print("filename",filename)         
-            print("score",score)
-            print("content",documents[filename])
+        for filename, score in ranked_results:
+
+            print("Filename:", filename)
+            print("TF-IDF score:", score)
+            print("Content:", documents[filename])
+            print("------------------------")
 
 
-#main          
-documents=load_document()
+# MAIN FUNCTION
 
-word=input("enter the word you want to search")
+documents = load_document()
 
-word_counts=search_word(documents,word)
+search_word = input("Enter the word you want to search: ")
 
-revelance_scores= rank_document(word_counts)
+word_count = search_docs(documents, search_word)
 
+ranked_results = rank_document(
+    documents, word_count, search_word
+)
 
-display_results(documents,revelance_scores)
+display_results(documents, ranked_results)
